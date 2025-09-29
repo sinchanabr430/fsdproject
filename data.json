@@ -1,0 +1,164 @@
+{
+  "chapterMetadata": {
+    "title": "Chemical Reactions and Equations",
+    "subject": "Science (Chemistry)",
+    "strand": "Chemical Science / Physical Chemistry",
+    "grade": 10,
+    "learningObjectives": [
+      "Understand what constitutes a chemical reaction and identify evidence of chemical changes",
+      "Write and balance chemical equations using proper symbols and formulas",
+      "Classify chemical reactions into different types (combination, decomposition, displacement, etc.)",
+      "Explain oxidation and reduction reactions with appropriate examples",
+      "Understand the law of conservation of mass in chemical reactions",
+      "Recognize the effects of oxidation reactions in everyday life including corrosion and rancidity"
+    ]
+  },
+  "prerequisites": [
+    "Basic understanding of elements, compounds and mixtures from Class IX",
+    "Knowledge of chemical symbols and formulas",
+    "Understanding of physical and chemical changes",
+    "Familiarity with the law of conservation of mass"
+  ],
+  "sections": [
+    {
+      "title": "1.1 Chemical Equations",
+      "summary": "This section introduces chemical equations as a concise way to represent chemical reactions.",
+      "keyConcepts": [
+        {
+          "name": "Chemical Equation",
+          "description": "A representation of chemical reaction using symbols and formulas instead of words.",
+          "properties": [
+            "Shows reactants on left side",
+            "Shows products on right side",
+            "Arrow indicates direction of reaction",
+            "Must be balanced"
+          ]
+        },
+        {
+          "name": "Balanced Chemical Equation",
+          "description": "A chemical equation where the number of atoms of each element is equal on both sides.",
+          "properties": [
+            "Follows law of conservation of mass",
+            "Uses smallest whole number coefficients",
+            "Cannot change chemical formulas while balancing"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1.2 Types of Chemical Reactions",
+      "summary": "This section classifies chemical reactions into different types.",
+      "keyConcepts": [
+        {
+          "name": "Combination Reaction",
+          "description": "A reaction where two or more substances combine to form a single product.",
+          "properties": [
+            "Multiple reactants",
+            "Single product",
+            "Often exothermic"
+          ]
+        },
+        {
+          "name": "Decomposition Reaction",
+          "description": "A reaction where a single reactant breaks down.",
+          "properties": [
+            "Single reactant",
+            "Multiple products"
+          ]
+        },
+        {
+          "name": "Displacement Reaction",
+          "description": "A reaction where a more reactive element displaces a less reactive one.",
+          "properties": [
+            "One element replaces another",
+            "Follows reactivity series"
+          ]
+        },
+        {
+          "name": "Double Displacement Reaction",
+          "description": "A reaction where two compounds exchange ions.",
+          "properties": [
+            "Exchange of ions",
+            "Often forms precipitate or gas"
+          ]
+        },
+        {
+          "name": "Oxidation and Reduction",
+          "description": "Reactions involving transfer of oxygen, hydrogen, or electrons.",
+          "properties": [
+            "Oxidation: gain of oxygen / loss of electrons",
+            "Reduction: loss of oxygen / gain of electrons"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1.3 Effects of Oxidation Reactions in Everyday Life",
+      "summary": "This section explains how oxidation reactions affect daily life.",
+      "keyConcepts": [
+        {
+          "name": "Corrosion",
+          "description": "The process where metals are attacked by substances in their environment.",
+          "properties": [
+            "Involves oxidation of metals",
+            "Causes deterioration and economic losses"
+          ]
+        },
+        {
+          "name": "Rancidity",
+          "description": "The oxidation of fats and oils in food, causing unpleasant smell and taste.",
+          "properties": [
+            "Involves oxidation of unsaturated fats",
+            "Changes smell and taste"
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "equation": "Zn + H2SO4 → ZnSO4 + H2",
+      "explanation": "Zinc reacts with dilute sulfuric acid to produce hydrogen gas."
+    },
+    {
+      "equation": "2Mg + O2 → 2MgO",
+      "explanation": "Burning magnesium ribbon in air forms magnesium oxide."
+    }
+  ],
+  "exercises": [
+    "Balance the equation: Fe + H2O → Fe3O4 + H2",
+    "Classify: CaCO3 → CaO + CO2",
+    "Identify the type of reaction: Zn + CuSO4 → ZnSO4 + Cu"
+  ],
+  "vocabulary": [
+    {
+      "term": "Oxidation",
+      "definition": "Loss of electrons or gain of oxygen."
+    },
+    {
+      "term": "Reduction",
+      "definition": "Gain of electrons or loss of oxygen."
+    },
+    {
+      "term": "Reactant",
+      "definition": "Substances that undergo a chemical change."
+    },
+    {
+      "term": "Product",
+      "definition": "Substances formed as a result of a chemical change."
+    }
+  ],
+  "misconceptions": [
+    "Students think mass is lost in a reaction, but mass is conserved.",
+    "Some believe balancing equations changes the compounds themselves — it does not."
+  ],
+  "applications": [
+    "Corrosion prevention (painting, galvanization, oiling).",
+    "Food preservation to prevent rancidity.",
+    "Industrial synthesis of chemicals and fertilizers."
+  ],
+  "heritage": [
+    "Antoine Lavoisier established the law of conservation of mass.",
+    "The Delhi Iron Pillar demonstrates ancient knowledge of corrosion resistance."
+  ]
+}

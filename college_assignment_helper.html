@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Assignment Helper — College Chatbot</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+  --bg:#e6f2ff; --card:#ffffff; --accent:#3b82f6; --accent2:#2563eb; --muted:#4b5563;
+  --correct:#10b981; --wrong:#ef4444; --highlight:#fff9db;
+  --user-msg:#dbeafe; --bot-msg:#f3f4f6;
+}
+*{box-sizing:border-box}
+body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;background:linear-gradient(135deg,#e0f2fe,#ffffff);color:#1f2937;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-size:18px;line-height:1.6;}
+.container{width:100%;max-width:980px;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.1);border:1px solid #e5e7eb;}
+header{display:flex;gap:16px;align-items:center;padding:20px 24px;border-bottom:2px solid var(--accent);background:#f0f9ff;}
+.logo{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:22px;box-shadow:0 4px 10px rgba(0,0,0,0.2);}
+h1{font-size:26px;margin:0;color:var(--accent2);}
+p.lead{margin:0;color:var(--muted);font-size:16px}
+.main{display:flex;gap:24px;padding:20px;background:#f9fafb;}
+.sidebar{width:300px;padding:20px;background:#e0f2fe;border-radius:12px;font-size:16px;border:1px solid #cbd5e1;box-shadow:0 5px 10px rgba(0,0,0,0.05);}
+.field{margin-bottom:16px}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px;font-weight:500;}
+input[type=text], select{width:100%;padding:12px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;color:#1f2937;font-size:16px;}
+select{direction:ltr;position:relative;}
+.chat{flex:1;display:flex;flex-direction:column;gap:16px;font-size:16px}
+.messages{flex:1;padding:20px;background:#f8fafc;border-radius:12px;overflow:auto;min-height:360px;font-size:16px;box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);}
+.msg{padding:14px 16px;border-radius:12px;margin-bottom:12px;max-width:85%;font-size:16px;}
+.msg.user{background:var(--user-msg);align-self:flex-end;color:#1e3a8a;}
+.msg.bot{background:var(--bot-msg);border:1px solid #e5e7eb;align-self:flex-start;color:#111827;}
+.controls{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+.btn{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;padding:12px 16px;border-radius:12px;color:white;font-weight:600;cursor:pointer;font-size:16px;box-shadow:0 4px 6px rgba(0,0,0,0.2);}
+.btn:hover{transform: translateY(-2px);}
+.btn.secondary{background:#e0f2fe;border:1px solid var(--accent2);color:var(--accent2);}
+.note{font-size:14px;color:var(--muted);margin-top:10px}
+footer{padding:14px 24px;border-top:2px solid var(--accent);font-size:14px;color:var(--muted);background:#f0f9ff;}
+.small-meta{font-size:14px;color:var(--muted);margin-bottom:8px}
+
+/* Quiz overlay + progress bar */
+/* overlay covers entire viewport; quiz-box now full-screen */
+.quiz-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:9999;padding:0;}
+.quiz-box{
+  background:#ffffff;
+  width:100%;
+  max-width:none;
+  height:100%;
+  max-height:none;
+  border-radius:0;
+  padding:28px;
+  color:#111827;
+  box-shadow:0 14px 40px rgba(0,0,0,0.15);
+  overflow:auto;
+}
+.quiz-progress{height:10px;background:#e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:12px;}
+.quiz-progress-bar{height:100%;width:0;background:var(--accent2);transition:width 0.25s ease;}
+.quiz-meta-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.quiz-title{font-weight:700;color:var(--accent2);font-size:18px;}
+.quiz-count{font-size:13px;color:var(--muted);}
+.quiz-question{font-size:20px;font-weight:600;margin-bottom:12px;}
+.quiz-option{margin:8px 0;padding:12px;border-radius:10px;border:1px solid #d1d5db;cursor:pointer;background:#f9fafb;display:flex;align-items:center;justify-content:space-between;}
+.quiz-option:hover{background:#eaf2ff;}
+.quiz-option.selected{border-color:var(--accent2);box-shadow:0 6px 18px rgba(59,130,246,0.08);background:#eaf2ff;}
+.quiz-option.correct{background:#10b981;color:white;border-color:#10b981;}
+.quiz-option.wrong{background:#ef4444;color:white;border-color:#ef4444;}
+.quiz-nav{margin-top:16px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;}
+.explanation{background:var(--highlight);padding:10px;border-radius:10px;margin-top:8px;color:#1f2937;font-size:15px;}
+.result-card{border:1px solid #e5e7eb;padding:12px;border-radius:10px;background:#fff;}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">AH</div>
+    <div>
+      <h1>Assignment Helper — College Chatbot</h1>
+      <p class="lead">Fast, structured help for essays, labs, projects, and code assignments.</p>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="sidebar">
+      <div class="small-meta">Session settings</div>
+
+      <div class="field">
+        <label>Course / Subject</label>
+        <input id="course" type="text" placeholder="e.g., Data Structures" />
+      </div>
+
+      <div class="field">
+        <label>Assignment type</label>
+        <select id="atype">
+          <option>Essay / Report</option>
+          <option>Programming / Code</option>
+          <option>Lab / Practical</option>
+          <option>Project / Presentation</option>
+          <option>Math / Proof</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Deadline</label>
+        <input id="deadline" type="text" placeholder="e.g., 2025-10-02 or 'in 5 days'" />
+      </div>
+
+      <div class="field">
+        <label>Word count / Length</label>
+        <input id="length" type="text" placeholder="e.g., 1200 words or 10 slides" />
+      </div>
+
+      <div class="field">
+        <label>Citation style</label>
+        <select id="cstyle"><option>APA</option><option>IEEE</option><option>MLA</option><option>Chicago</option><option>None</option></select>
+      </div>
+
+      <div class="field">
+        <label>Quiz Difficulty</label>
+        <select id="difficulty"><option>Easy</option><option>Moderate</option><option>Difficult</option></select>
+      </div>
+    </aside>
+
+    <section class="chat">
+      <div class="messages" id="messages" aria-live="polite"></div>
+
+      <div class="controls">
+        <button class="btn" id="send">Ask Assignment Helper</button>
+        <button class="btn secondary" id="plan">Generate Action Plan</button>
+        <button class="btn secondary" id="quiz">Generate Quiz</button>
+        <button class="btn secondary" id="clear">Clear</button>
+        <button class="btn secondary" id="download">Download PDF</button>
+      </div>
+
+      <div class="note">By using this tool you confirm you'll follow your institution's academic integrity policy.</div>
+    </section>
+  </div>
+
+  <footer>Made for college students • Academic guidance only.</footer>
+</div>
+
+<script>
+/* ------------- Config ------------- */
+const API_URL = "https://chat.ivislabs.in";
+const API_KEY = "sk-fa739ed9ed404e238962f58ac6682644"; // keep yours here
+const messagesEl = document.getElementById('messages');
+
+/* Ensure right-click is allowed (re-enable if other code blocked it) */
+document.oncontextmenu = null;
+document.body.oncontextmenu = null;
+document.addEventListener('contextmenu', function(e){
+  // do nothing — allow the default context menu
+}, true);
+
+/* ------------- Utilities ------------- */
+function appendMessage(text, who='bot'){
+  const div = document.createElement('div');
+  div.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
+  // use marked so markdown from AI renders nicely
+  div.innerHTML = marked.parse(String(text));
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+// Try to extract JSON-like content robustly (code fences, or bracket matching)
+function extractFirstJsonLike(text){
+  if(!text) return null;
+  // 1) extract content inside the first ``` ``` fence (prefer json fences)
+  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if(fenceMatch && fenceMatch[1]) return fenceMatch[1].trim();
+
+  // 2) try to find first balanced array [...] or object {...} using bracket matching
+  const s = text;
+  for(let start = 0; start < s.length; start++){
+    if(s[start] === '[' || s[start] === '{'){
+      const open = s[start];
+      const close = open === '[' ? ']' : '}';
+      let depth = 0;
+      for(let i = start; i < s.length; i++){
+        if(s[i] === open) depth++;
+        else if(s[i] === close){
+          depth--;
+          if(depth === 0){
+            return s.slice(start, i+1).trim();
+          }
+        }
+      }
+      break; // if not balanced, no point scanning further
+    }
+  }
+  return null;
+}
+
+// Try to parse common plain-text MCQ format into structured array
+function parsePlainMCQ(text){
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  let cur = null;
+  for(let i=0;i<lines.length;i++){
+    const line = lines[i];
+
+    // detect question lines: start with number + '.' or 'Q1.' or 'Question 1'
+    const qMatch = line.match(/^(?:\d+[\).]\s*|Q\d+[:.)]?\s*|Question\s*\d+[:.)]?\s*)(.+)/i);
+    if(qMatch){
+      if(cur) items.push(cur);
+      cur = { q: qMatch[1].trim(), opts: [], answer: null, explanation: '' };
+      continue;
+    }
+    const qMatch2 = line.match(/^Question[:\s-]+(.+)/i);
+    if(qMatch2){
+      if(cur) items.push(cur);
+      cur = { q: qMatch2[1].trim(), opts: [], answer: null, explanation: '' };
+      continue;
+    }
+
+    // options
+    const optMatch = line.match(/^[A-D]\s*[\).:-]\s*(.+)/i);
+    if(optMatch && cur){
+      cur.opts.push(optMatch[1].trim());
+      continue;
+    }
+    const optMatch2 = line.match(/^[A-D]\s+(.+)/i);
+    if(optMatch2 && cur && cur.opts.length < 4){
+      cur.opts.push(optMatch2[1].trim());
+      continue;
+    }
+    const optMatch3 = line.match(/^[1-4]\s*[\).:-]\s*(.+)/);
+    if(optMatch3 && cur){
+      cur.opts.push(optMatch3[1].trim());
+      continue;
+    }
+
+    // Answer:
+    const ansMatch = line.match(/^(?:Answer|Correct|ANS)[:\s-]+(.+)$/i);
+    if(ansMatch && cur){
+      let a = ansMatch[1].trim();
+      const letter = a.match(/[A-D]/i);
+      if(letter){
+        cur.answer = (letter[0].toUpperCase().charCodeAt(0) - 65);
+      } else {
+        const num = a.match(/\d+/);
+        if(num) cur.answer = Math.max(0, Number(num[0]) - 1);
+      }
+      continue;
+    }
+
+    const explMatch = line.match(/^Explanation[:\s-]+(.+)$/i);
+    if(explMatch && cur){
+      cur.explanation = explMatch[1].trim();
+      let j=i+1;
+      while(j < lines.length && !lines[j].match(/^(?:\d+[\).]|Question|[A-D]\s*[\).:-]|Answer[:\s-])/i)){
+        cur.explanation += ' ' + lines[j];
+        j++;
+      }
+      i = j-1;
+      continue;
+    }
+
+    if(cur && cur.opts.length < 4 && !line.match(/^(?:Explanation|Answer|Correct)/i) && line.length < 120){
+      cur.opts.push(line);
+      continue;
+    }
+  }
+  if(cur) items.push(cur);
+
+  const cleaned = items.filter(it => it.q && Array.isArray(it.opts) && it.opts.length >= 2).map(it => {
+    while(it.opts.length < 4) it.opts.push('—');
+    if(it.answer == null) it.answer = 0;
+    return it;
+  });
+
+  return cleaned.length ? cleaned : null;
+}
+
+// Normalize various field names & answer formats to standard object {q, opts[], answer, explanation}
+function normalizeQuizItems(rawItems){
+  const items = [];
+  for(const r of rawItems){
+    const q = r.q || r.question || r.prompt || r.Q || r.text || '';
+    let opts = r.opts || r.options || r.choices || r.answers || [];
+    if(typeof opts === 'string'){
+      opts = opts.split(/\r?\n|;/).map(s => s.trim()).filter(Boolean);
+    }
+    if(!Array.isArray(opts)) opts = [];
+
+    let answer = null;
+    const cand = r.answer ?? r.correctIndex ?? r.correct ?? r.ans ?? r.answerIndex ?? r.solution;
+    if(typeof cand === 'string'){
+      const letter = cand.match(/[A-D]/i);
+      if(letter) answer = letter[0].toUpperCase().charCodeAt(0) - 65;
+      else {
+        const num = cand.match(/\d+/);
+        if(num) answer = Number(num[0]) - 1;
+      }
+    } else if(typeof cand === 'number') {
+      answer = Math.floor(cand);
+      if(answer >= 1 && answer <= 4 && !r._zeroBased) answer = answer - 1;
+    }
+
+    if(answer == null && (r.answer === 'A' || r.answer === 'B' || r.answer === 'C' || r.answer === 'D' || typeof r.answer === 'string')){
+      const letter = String(r.answer).match(/[A-D]/i);
+      if(letter) answer = letter[0].toUpperCase().charCodeAt(0) - 65;
+    }
+
+    while(opts.length < 4) opts.push('—');
+
+    const explanation = r.explanation || r.explain || r.expl || r.note || '';
+
+    items.push({
+      q: String(q || '').trim(),
+      opts: opts.map(String),
+      answer: (Number.isFinite(answer) ? Math.max(0, answer) : 0),
+      explanation: String(explanation || '')
+    });
+  }
+  return items;
+}
+
+/* ------------- AI call ------------- */
+async function callAIforText(prompt, systemPrefix='You are a helpful assistant.'){
+  try{
+    const payload = {
+      model: 'llama3.2:latest',
+      messages: [
+        { role: 'system', content: systemPrefix },
+        { role: 'user', content: prompt }
+      ],
+      temperature: 0.25,
+      max_tokens: 1600
+    };
+    const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API_KEY };
+    const res = await axios.post(`${API_URL}/api/chat/completions`, payload, { headers });
+    const txt = res?.data?.choices?.[0]?.message?.content || res?.data?.choices?.[0]?.text || res?.data?.response || JSON.stringify(res?.data);
+    return String(txt || '');
+  }catch(err){
+    console.error('API error', err);
+    const serverInfo = err?.response?.data ? JSON.stringify(err.response.data) : (err.message || String(err));
+    return "__API_ERROR__: " + serverInfo;
+  }
+}
+
+/* ------------- Button actions (small helpers) ------------- */
+document.getElementById('send').addEventListener('click', async () => {
+  const course = document.getElementById('course').value.trim();
+  const atype = document.getElementById('atype').value;
+  const deadline = document.getElementById('deadline').value.trim();
+  const length = document.getElementById('length').value.trim();
+  const cstyle = document.getElementById('cstyle').value;
+  const prompt = `Course: ${course}\nType: ${atype}\nDeadline: ${deadline}\nLength: ${length}\nCitation: ${cstyle}\n\nPlease provide a concise outline and a short, actionable solution (300 words max).`;
+  appendMessage(prompt, 'user');
+  appendMessage('Thinking…', 'bot');
+  const reply = await callAIforText(prompt, 'You are Assignment Helper: helpful and academically responsible.');
+  const lastBot = Array.from(messagesEl.querySelectorAll('.msg.bot')).pop();
+  if(lastBot) lastBot.remove();
+  appendMessage(reply, 'bot');
+});
+
+document.getElementById('plan').addEventListener('click', async () => {
+  const course = document.getElementById('course').value.trim();
+  if(!course){ alert('Please enter a course/subject first'); return; }
+  const prompt = `Generate a milestone-based action plan for ${course}. Include 4-6 milestones with dates relative to a deadline if provided.`;
+  appendMessage(prompt, 'user');
+  appendMessage('Thinking…', 'bot');
+  const reply = await callAIforText(prompt);
+  const lastBot = Array.from(messagesEl.querySelectorAll('.msg.bot')).pop();
+  if(lastBot) lastBot.remove();
+  appendMessage(reply, 'bot');
+});
+
+document.getElementById('clear').addEventListener('click', () => { messagesEl.innerHTML = ''; });
+
+document.getElementById('download').addEventListener('click', () => {
+  try{
+    const { jsPDF } = window.jspdf || window;
+    const doc = new jsPDF();
+    let y = 12;
+    doc.setFontSize(11);
+    Array.from(messagesEl.querySelectorAll('.msg')).forEach(m=>{
+      const text = m.innerText || m.textContent || '';
+      const lines = doc.splitTextToSize(text, 180);
+      doc.text(lines, 10, y);
+      y += lines.length * 6;
+      if(y > 280){ doc.addPage(); y = 12; }
+    });
+    doc.save('assignment-helper.pdf');
+  }catch(err){
+    alert('PDF export failed: ' + (err?.message || err));
+  }
+});
+
+/* ------------- QUIZ logic (robust parsing + UI) ------------- */
+document.getElementById('quiz').addEventListener('click', async () => {
+  const course = document.getElementById('course').value.trim();
+  const difficulty = document.getElementById('difficulty').value || 'Moderate';
+  if(!course){ alert('Please enter a course/subject first!'); return; }
+
+  appendMessage(`Generating a ${difficulty} quiz for "${course}"...`, 'user');
+  appendMessage('Generating quiz…', 'bot');
+
+  const prompt = `Generate 5 ${difficulty} multiple choice questions on the topic "${course}".
+Return only JSON if possible. Each item should include:
+- question (string)
+- options / opts (array of 4 strings)
+- answer (index 0-based) or answer letter (A-D) or answer number (1-4)
+- explanation (short)
+If you include markdown code fences, keep JSON inside the code fence.`;
+
+  // call AI
+  const raw = await callAIforText(prompt, 'You are a JSON-only quiz generator if possible.');
+  // remove 'Generating quiz…' placeholder bot message
+  const lastBot = Array.from(messagesEl.querySelectorAll('.msg.bot')).pop();
+  if(lastBot) lastBot.remove();
+
+  // try to extract JSON-like substring
+  let extracted = extractFirstJsonLike(raw);
+  let parsed = null;
+
+  if(extracted){
+    try{
+      parsed = JSON.parse(extracted);
+    }catch(e){
+      try{
+        const fixed = extracted.replace(/'/g, '"').replace(/,\s*\]/g,']').replace(/,\s*}/g,'}');
+        parsed = JSON.parse(fixed);
+      }catch(e2){
+        parsed = null;
+      }
+    }
+  }
+
+  if(!parsed){
+    try{
+      parsed = JSON.parse(raw);
+    }catch(e){
+      parsed = null;
+    }
+  }
+
+  if(!parsed){
+    const guessed = parsePlainMCQ(raw);
+    if(guessed) parsed = guessed;
+  }
+
+  if(!parsed || !Array.isArray(parsed) || parsed.length === 0){
+    appendMessage("⚠ Couldn't parse structured quiz from the AI response. I'll show the raw AI output below so you can inspect it.", 'bot');
+    appendMessage("text\n" + raw.slice(0, 4000) + (raw.length>4000 ? "\n\n... (truncated)" : "") + "\n", 'bot');
+    console.error('Full AI reply:', raw);
+    return;
+  }
+
+  const normalized = normalizeQuizItems(parsed);
+
+  startQuizUI(normalized, course);
+});
+
+/* ------------- UI: startQuizUI ------------- */
+function startQuizUI(quizData, topic){
+  const overlay = document.createElement('div'); overlay.className = 'quiz-overlay';
+  const box = document.createElement('div'); box.className = 'quiz-box';
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+
+  // ensure right-click works on overlay
+  overlay.oncontextmenu = function(e){ e.stopPropagation(); return true; };
+
+  // header area with title & progress
+  const metaRow = document.createElement('div'); metaRow.className = 'quiz-meta-row';
+  const title = document.createElement('div'); title.className = 'quiz-title'; title.textContent = `Quiz — ${topic}`;
+  const count = document.createElement('div'); count.className = 'quiz-count'; count.textContent = `${quizData.length} questions`;
+  metaRow.appendChild(title); metaRow.appendChild(count);
+  box.appendChild(metaRow);
+
+  const progressWrap = document.createElement('div'); progressWrap.className = 'quiz-progress';
+  const progressBar = document.createElement('div'); progressBar.className = 'quiz-progress-bar';
+  progressWrap.appendChild(progressBar);
+  box.appendChild(progressWrap);
+
+  let current = 0;
+  function updateProgress(i){
+    const percent = Math.round(((i+1)/quizData.length) * 100);
+    progressBar.style.width = percent + '%';
+  }
+
+  function renderQuestion(i){
+    box.querySelectorAll('.quiz-question, .quiz-option, .quiz-nav, .explanation, .result-card, h2').forEach(n => n.remove());
+    updateProgress(i);
+    const item = quizData[i];
+
+    // question
+    const qEl = document.createElement('div'); qEl.className = 'quiz-question'; qEl.textContent = `Q${i+1}. ${item.q}`;
+    box.appendChild(qEl);
+
+    // options
+    item.opts.forEach((opt, j) => {
+      const optEl = document.createElement('div');
+      optEl.className = 'quiz-option' + (item.selected === j ? ' selected' : '');
+      optEl.style.display = 'flex';
+      optEl.style.alignItems = 'center';
+
+      // letter
+      const left = document.createElement('div'); left.style.fontWeight = 600; left.style.marginRight = '12px';
+      left.textContent = String.fromCharCode(65 + j) + '.';
+      const mid = document.createElement('div'); mid.style.flex = '1'; mid.textContent = opt;
+      const right = document.createElement('div'); right.style.marginLeft = '12px'; right.style.fontWeight = 700; right.style.color = 'var(--accent2)';
+      right.textContent = item.selected === j ? '✓' : '';
+      optEl.appendChild(left); optEl.appendChild(mid); optEl.appendChild(right);
+
+      optEl.onclick = () => {
+        item.selected = j;
+        renderQuestion(i);
+      };
+      optEl.tabIndex = 0;
+      optEl.onkeydown = (e) => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.selected = j; renderQuestion(i); } };
+
+      if(item.selected === j) optEl.classList.add('selected');
+
+      box.appendChild(optEl);
+    });
+
+    // nav
+    const nav = document.createElement('div'); nav.className = 'quiz-nav';
+    const prevBtn = document.createElement('button'); prevBtn.className = 'btn secondary'; prevBtn.textContent = 'Previous';
+    prevBtn.onclick = () => { if(current > 0){ current--; renderQuestion(current); } };
+    const nextBtn = document.createElement('button'); nextBtn.className = 'btn secondary'; nextBtn.textContent = 'Next';
+    nextBtn.onclick = () => { if(current < quizData.length - 1){ current++; renderQuestion(current); } };
+
+    const submitBtn = document.createElement('button'); submitBtn.className = 'btn'; submitBtn.textContent = 'Submit';
+    submitBtn.onclick = () => {
+      renderResults();
+    };
+
+    nav.appendChild(prevBtn);
+    if(current < quizData.length - 1) nav.appendChild(nextBtn);
+    else nav.appendChild(submitBtn);
+
+    box.appendChild(nav);
+  }
+
+  function renderResults(){
+    box.querySelectorAll('.quiz-question, .quiz-option, .quiz-nav, .explanation, .result-card, h2').forEach(n => n.remove());
+    updateProgress(quizData.length - 1);
+
+    const header = document.createElement('h2'); header.textContent = 'Results'; box.appendChild(header);
+
+    let score = 0;
+    quizData.forEach((it, idx) => {
+      const card = document.createElement('div'); card.className = 'result-card'; card.style.marginBottom = '12px';
+
+      const qh = document.createElement('div'); qh.className = 'quiz-question'; qh.style.fontSize = '16px'; qh.textContent = `Q${idx+1}. ${it.q}`;
+      card.appendChild(qh);
+
+      it.opts.forEach((opt, j) => {
+        const optEl = document.createElement('div');
+        optEl.className = 'quiz-option';
+        optEl.style.margin = '6px 0';
+        optEl.textContent = `${String.fromCharCode(65+j)}. ${opt}`;
+
+        if(j === it.answer) optEl.classList.add('correct');
+        if(it.selected === j && it.selected !== it.answer) optEl.classList.add('wrong');
+
+        card.appendChild(optEl);
+      });
+
+      if(typeof it.explanation === 'string' && it.explanation.trim()){
+        const expl = document.createElement('div'); expl.className = 'explanation'; expl.textContent = `Explanation: ${it.explanation}`;
+        card.appendChild(expl);
+      }
+
+      if(it.selected === it.answer) score++;
+      box.appendChild(card);
+    });
+
+    const final = document.createElement('div'); final.style.fontWeight = 800; final.style.marginTop = '8px';
+    final.textContent = `Score: ${score} / ${quizData.length} (${Math.round((score/quizData.length)*100)}%)`;
+    box.appendChild(final);
+
+    const controls = document.createElement('div'); controls.style.marginTop = '12px'; controls.style.display = 'flex'; controls.style.gap = '10px';
+    const retryBtn = document.createElement('button'); retryBtn.className = 'btn secondary'; retryBtn.textContent = 'Retry';
+    retryBtn.onclick = () => { overlay.remove(); startQuizUI(quizData, topic); };
+    // NOTE: Close button removed per request (no "Close" button)
+    const doneBtn = document.createElement('button'); doneBtn.className = 'btn'; doneBtn.textContent = 'Done';
+    doneBtn.onclick = () => { overlay.remove(); };
+    controls.appendChild(retryBtn); controls.appendChild(doneBtn);
+    box.appendChild(controls);
+  }
+
+  // initial render
+  renderQuestion(current);
+}
+
+/* ------------- End script ------------- */
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📚 Student Study App</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* Homepage */
+    #homepage {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    #homepage h1 {
+      font-size: 3rem;
+      margin-bottom: 15px;
+      color: #ffd54f;
+      text-shadow: 0 0 15px rgba(255,213,79,0.8);
+    }
+
+    #homepage p {
+      font-size: 1.2rem;
+      margin-bottom: 30px;
+    }
+
+    .custom-btn {
+      background: #ffd54f;
+      color: #111;
+      padding: 14px 32px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+
+    .custom-btn:hover {
+      background: #ffeb80;
+      transform: scale(1.08);
+    }
+
+    input[type="file"] { display: none; }
+
+    /* Slides */
+    #slides {
+      display: none;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide {
+      position: absolute;
+      width: 80%;
+      max-width: 900px;
+      background: rgba(255,255,255,0.1);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.9);
+      transition: all 0.7s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: scale(1);
+      z-index: 10;
+    }
+
+    .slide h2, .slide h3 {
+      color: #ffd54f;
+      margin-bottom: 15px;
+      text-shadow: 0 0 12px rgba(255,213,79,0.7);
+    }
+
+    .slide ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .slide ul li {
+      background: rgba(255,255,255,0.1);
+      margin: 8px auto;
+      padding: 12px 16px;
+      border-radius: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 100px;
+      margin-top: 15px;
+      border-radius: 10px;
+      border: none;
+      padding: 10px;
+      resize: none;
+    }
+
+    /* Navigation */
+    .nav {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 20px;
+    }
+
+    .nav button {
+      padding: 14px 28px;
+      font-size: 18px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      background: #ffd54f;
+      color: #111;
+      font-weight: bold;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+      transition: all 0.3s ease;
+    }
+
+    .nav button:hover {
+      background: #ffeb80;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Homepage -->
+  <div id="homepage">
+    <h1>📖 Welcome to Student Study App</h1>
+    <p>Upload a <b>JSON File</b> to view animated study slides</p>
+    <label>
+      <input type="file" id="fileInput" accept=".json">
+      <span class="custom-btn">Choose File</span>
+    </label>
+  </div>
+
+  <!-- Slides -->
+  <div id="slides"></div>
+
+  <!-- Navigation -->
+  <div class="nav">
+    <button onclick="prevSlide()">⬅ Prev</button>
+    <button onclick="nextSlide()">Next ➡</button>
+    <button onclick="toggleAutoSlide()">▶ Auto</button>
+  </div>
+
+  <script>
+    const homepage = document.getElementById("homepage");
+    const slidesContainer = document.getElementById("slides");
+    let current = 0;
+    let autoInterval = null;
+
+    document.getElementById("fileInput").addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const data = JSON.parse(ev.target.result);
+          homepage.style.display = "none";
+          slidesContainer.style.display = "flex";
+          renderSlides(data);
+        } catch (err) {
+          alert("❌ Invalid JSON file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function renderSlides(data) {
+      let slides = [];
+      const escape = str => String(str || "").replace(/[&<>\"']/g, m =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])
+      );
+
+      slides.push(`<div class='slide'><h1>${escape(data.chapterMetadata?.title || "Untitled")}</h1>
+        <p>${escape(data.chapterMetadata?.subject || "")} | Grade ${escape(data.chapterMetadata?.grade || "")}</p>
+        <textarea placeholder="✍ Write your notes here..."></textarea></div>`);
+
+      if (data.chapterMetadata?.learningObjectives) {
+        slides.push(`<div class='slide'><h2>Learning Objectives</h2>
+          <ul>${data.chapterMetadata.learningObjectives.map(o=>`<li>${escape(o)}</li>`).join("")}</ul>
+          <textarea placeholder="✍ Your reflections..."></textarea></div>`);
+      }
+
+      data.sections?.forEach(sec=>{
+        slides.push(`<div class='slide'><h2>${escape(sec.title)}</h2><p>${escape(sec.summary)}</p>
+          <textarea placeholder="✍ Add your notes..."></textarea></div>`);
+        sec.keyConcepts?.forEach(kc=>{
+          slides.push(`<div class='slide'><h3>${escape(kc.name)}</h3><p>${escape(kc.description)}</p>
+            <ul>${(kc.properties||[]).map(p=>`<li>${escape(p)}</li>`).join("")}</ul>
+            <textarea placeholder="✍ Add your notes..."></textarea></div>`);
+        });
+      });
+
+      data.examples?.forEach(ex=>{
+        slides.push(`<div class='slide'><h2>Example</h2><p><b>${escape(ex.equation)}</b></p>
+          <p>${escape(ex.explanation)}</p><textarea placeholder="✍ Solve here..."></textarea></div>`);
+      });
+
+      slidesContainer.innerHTML = slides.join("");
+      document.querySelector(".nav").style.display = "flex";
+      showSlide(0);
+    }
+
+    function showSlide(i) {
+      const all = document.querySelectorAll(".slide");
+      if (i < 0 || i >= all.length) return;
+      all.forEach(s => s.classList.remove("active"));
+      all[i].classList.add("active");
+      current = i;
+    }
+
+    function nextSlide() {
+      const all = document.querySelectorAll(".slide");
+      if (current < all.length - 1) showSlide(current + 1);
+    }
+
+    function prevSlide() {
+      if (current > 0) showSlide(current - 1);
+    }
+
+    function toggleAutoSlide() {
+      if (autoInterval) {
+        clearInterval(autoInterval);
+        autoInterval = null;
+        document.querySelector(".nav button:last-child").textContent = "▶ Auto";
+      } else {
+        autoInterval = setInterval(() => {
+          const all = document.querySelectorAll(".slide");
+          current = (current + 1) % all.length;
+          showSlide(current);
+        }, 4000);
+        document.querySelector(".nav button:last-child").textContent = "⏸ Pause";
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") nextSlide();
+      if (e.key === "ArrowLeft") prevSlide();
+    });
+  </script>
+</body>
+</html>
